@@ -299,7 +299,7 @@ def generar_reporte_SIAVIDASAM(solicitud: SolicitudReporte):
 
     except Exception as e:
         print(f"ERROR EN API: {str(e)}")
-        return {
-            "status": "error",
-            "narrativa": f"Error interno en Python: {str(e)}"
-        }
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="No fue posible generar el reporte. Revise el registro del microservicio."
+        )
