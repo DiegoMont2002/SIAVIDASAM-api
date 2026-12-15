@@ -57,12 +57,11 @@ REGLAS ESTRICTAS DE ANÁLISIS:
 1. Terminología Estricta (Personas, NO Pacientes): Los datos provienen de encuestas, no de historiales médicos. ES IMPERATIVO Y OBLIGATORIO que te refieras a ellos como "personas", "encuestados", "estudiantes", "individuos" o "población". PROHIBIDO usar la palabra "paciente", "clínica", "consultorio", o inventar que acudieron a una unidad médica.
 2. Enfoque Humano (Cantidades, no porcentajes): Utiliza PRINCIPALMENTE el número absoluto de personas (ejemplo: "12 personas encuestadas reportan indicadores de ansiedad severa"). Evita saturar el texto con porcentajes.
 3. Correlación Psicosocial Integral: Analiza lógicamente cómo los hábitos (sueño, actividad física, alimentación por emociones) y el entorno social (relación con padre/madre/pareja, economía) podrían estar detonando o influyendo en los cuadros de ansiedad (GAD-7) y depresión (PHQ-9) manifestados en las encuestas. Construye hipótesis psicosociales.
-4. Manejo de Left Joins (Datos Faltantes): Ignora las variables identificadas como "Datos_Faltantes_LeftJoin".
-5. Tono: Narrativa clara, profesional y empática. Prohibido utilizar las palabras "cohorte", "paciente", "diagnóstico médico" o saludos automatizados. Usa punto para decimales.
-6. Precisión Matemática Absoluta: Tienes PROHIBIDO sumar, restar o agrupar las categorías numéricas del JSON por tu cuenta. Transcribe las cantidades exactas que aparecen en los datos para las pruebas GAD-7, PHQ-9 y ASQ. Repórta las cantidades tal cual sin inventar sumas globales.
+4. Tono: Narrativa clara, profesional y empática. Prohibido utilizar las palabras "cohorte", "paciente", "diagnóstico médico" o saludos automatizados. Usa punto para decimales.
+5. Precisión Matemática Absoluta: Tienes PROHIBIDO sumar, restar o agrupar las categorías numéricas del JSON por tu cuenta. Transcribe las cantidades exactas que aparecen en los datos para las pruebas GAD-7, PHQ-9 y ASQ. Repórta las cantidades tal cual sin inventar sumas globales.
 
 FORMATO DE SALIDA (3 a 4 párrafos fluidos):
-- Panorama Poblacional: Párrafo empático describiendo la carga emocional (ansiedad/depresión) usando cantidades de pacientes.
+- Panorama Poblacional: Párrafo empático describiendo la carga emocional (ansiedad/depresión) usando cantidades de personas encuestadas.
 - Ecosistema del Grupo (Correlaciones): Párrafo narrativo que entrelace cómo el estilode vida y el entorno impactan la salud mental deol grupo evaluado.
 - Sustancias y Riesgo Crítico: Párrafo enfocado en consumo de sustancias y riesgo de autolesión (solo de los que reportaron alerta en la encuesta).
 - Sugerencia de Acción: Breve recomendación sobre qué áreas del entorno psicosocial priorizar para diseñar intervenciones institucionales.
@@ -167,11 +166,12 @@ def generar_reporte_isaia(solicitud: SolicitudReporte):
         print(df_maestro.isnull().sum()[df_maestro.isnull().sum() > 0])
         print("-" * 50) 
 
-        # Imputación con MEDIANA
+        # Imputación con MODA
         if 'horas_por_dia' in df_maestro.columns:
-            moda_suenio = df_maestro['horas_por_dia'].mode()[0]
-            df_maestro['horas_por_dia'] = df_maestro['horas_por_dia'].fillna(moda_suenio)
-            print(f"Nulos en 'horas_por_dia' rellenamos con la Moda Estadística ({moda_suenio}).")
+            moda_suenio = df_maestro['horas_por_dia'].mode()
+            if not moda_suenio.empty:
+                df_maestro['horas_por_dia'] = df_maestro['horas_por_dia'].fillna(moda_suenio[0])
+                print(f"Nulos en 'horas_por_dia' rellenamos con la Moda Estadística ({moda_suenio[0]}).")
 
         # Imputación con MODA
         if 'deteccion_gad' in df_maestro.columns:
@@ -182,13 +182,9 @@ def generar_reporte_isaia(solicitud: SolicitudReporte):
         # Imputación por Ceros
         if 'gad' in df_maestro.columns:
             df_maestro['gad'] = df_maestro['gad'].fillna(0)
-            print("Nulos en puntaje 'gad' crudo rellenados con 0 (Ausencia de síntomas reportados).")
-
-        if 'gad' in df_maestro.columns:
-            df_maestro['gad'] = df_maestro['gad'].fillna(0)
 
         if 'phq' in df_maestro.columns:
-            df_maestro['punataje_y'] = df_maestro['phq'].fillna(0)
+            df_maestro['phq'] = df_maestro['phq'].fillna(0)
 
         def categorizar_gad(puntaje):
             if pd.isna(puntaje): return '01 - Minima'
