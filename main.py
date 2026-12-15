@@ -11,7 +11,7 @@ import pandas as pd
 from sqlalchemy import create_engine, text
 
 # Inicializamos la API
-app = FastAPI(title="API SIAVIDASAM")
+app = FastAPI(title="API ISAIA")
 base_url = "https://api.groq.com/openai/v1"
 groq_api_key = os.environ.get("GROQ_API_KEY")
 model = "openai/gpt-oss-120b"
@@ -69,7 +69,7 @@ FORMATO DE SALIDA (3 a 4 párrafos fluidos):
 """ 
 
 @app.post("/api/generar-reporte", dependencies=[Depends(verifiar_api_key)])
-def generar_reporte_SIAVIDASAM(solicitud: SolicitudReporte):
+def generar_reporte_isaia(solicitud: SolicitudReporte):
     grupo_solicitado = solicitud.grupo_poblacional
 
     if grupo_solicitado == "psicologia":
