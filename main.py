@@ -116,18 +116,18 @@ def generar_reporte_SIAVIDASAM(solicitud: SolicitudReporte):
             periodo_solicitado = getattr(solicitud, 'periodo', 'all')
             print(f"Filtro temporal aplicado: {periodo_solicitado}")
 
-            if periodo_solicitado == 'b1':
-                df_maestro = df_maestro[df_maestro['fecha'].dt.month.isin([1, 2])]
-            elif periodo_solicitado == 'b2':
-                df_maestro = df_maestro[df_maestro['fecha'].dt.month.isin([3, 4])]
-            elif periodo_solicitado == 'b3':
-                df_maestro = df_maestro[df_maestro['fecha'].dt.month.isin([5, 6])]
-            elif periodo_solicitado == 'b4':
-                df_maestro = df_maestro[df_maestro['fecha'].dt.month.isin([7, 8])]
-            elif periodo_solicitado == 'b5':
-                df_maestro = df_maestro[df_maestro['fecha'].dt.month.isin([9, 10])]
-            elif periodo_solicitado == 'b6':
-                df_maestro = df_maestro[df_maestro['fecha'].dt.month.isin([11, 12])]
+            bimestres = {
+                'b1': [1, 2], 'b2': [3, 4], 'b3': [5, 6],
+                'b4': [7, 8], 'b5': [9, 10], 'b6': [11, 12],
+            }
+
+            if periodo_solicitado in bimestres:
+                anio = getattr(solicitud, 'anio', None) or df_maestro['fecha'].dt.year.max()
+                df_maestro = df_maestro[
+                    (df_maestro['fecha'].dt.year == anio) &
+                    (df_maestro['fecha'].dt.month.isin(bimestres[periodo_solicitado]))
+                ]
+                print(f"Filtro temporal: bimestre {periodo_solicitado} del año {anio}")
 
             if df_maestro.empty:
                 return {"status": "error", "message": f"No se encontrarón registros para el periodo seleccionado ({periodo_solicitado})."}
