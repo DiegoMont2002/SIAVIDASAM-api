@@ -229,9 +229,14 @@ def generar_reporte_SIAVIDASAM(solicitud: SolicitudReporte):
             "Inminente": 0
         }
 
-        if 'riesgo_asq' in df_maestro.columns:
+        muestra_asq = 0
+
+        if 'nivel_riesgo' in df_maestro.columns:
+            niveles_asq = pd.to_numeric(df_maestro['nivel_riesgo'], errors='coerce')
+            muestra_asq = int(niveles_asq.notna().sum())
+
             serie_asq = (
-                pd.to_numeric(df_maestro['nivel_riesgo'], errors='coerce')
+                niveles_asq    
                 .dropna()
                 .astype(int)
                 .map(mapa_asq)
@@ -240,7 +245,11 @@ def generar_reporte_SIAVIDASAM(solicitud: SolicitudReporte):
             for nivel, cantidad in serie_asq.items():
                 if nivel in conteo_asq:
                     conteo_asq[nivel] = int(cantidad)
-            
+
+            if sum(conteo_asq.values()) != muestra_asq:
+                print(f"ALERTA ASQ: {sum(conteo_asq.values())} clasificados de {muestra_asq} que respondieron el ASQ")
+
+            print(f"Conteo ASQ enviado a Groq y Laravel: {conteo_asq} respondieron {muestra_asq} de {len(df_maestro)}")            
 
         # Datos de reales
         datos_etl_reales = {
