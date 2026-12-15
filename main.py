@@ -255,6 +255,7 @@ def generar_reporte_SIAVIDASAM(solicitud: SolicitudReporte):
         datos_etl_reales = {
             "grupo_poblacional": grupo_solicitado,
             "muestra_total_base": len(df_maestro),
+            "muestra_asq_respondida": muestra_asq,
 
             "metricas_clinicas": {
                 "GAD-7_Ansiedad": df_maestro['deteccion_gad_calculada'].value_counts().to_dict() if 
