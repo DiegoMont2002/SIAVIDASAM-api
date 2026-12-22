@@ -24,7 +24,7 @@ cliente = OpenAI(
 
 #Conexión a Supabase
 DB_URI = os.environ.get("DB_URI")
-engine = create_engine(DB_URI)
+engine = create_engine(DB_URI, pool_pre_ping=True, pool_recycle=300)
 
 # Configuración del API KEY
 API_KEY_NAME = "X-API-Key"
