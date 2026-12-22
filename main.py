@@ -44,6 +44,7 @@ async def verifiar_api_key(api_key: str = Security(api_key_header)):
 class SolicitudReporte(BaseModel):
     grupo_poblacional: str
     periodo: Optional[str] = "all"
+    anio: Optional[int] = None
 
 # Lógica Python
 
@@ -70,7 +71,6 @@ FORMATO DE SALIDA (3 a 4 párrafos fluidos):
 @app.post("/api/generar-reporte", dependencies=[Depends(verifiar_api_key)])
 def generar_reporte_isaia(solicitud: SolicitudReporte):
     grupo_solicitado = solicitud.grupo_poblacional
-
     if grupo_solicitado == "psicologia":
         prefijo_bd = "psico"
     elif grupo_solicitado == "salud":
@@ -109,27 +109,38 @@ def generar_reporte_isaia(solicitud: SolicitudReporte):
 
         df_maestro.drop_duplicates(subset=['id_encuestado'], keep = 'last', inplace = True)
 
+        anios_disponibles = []
+
         if 'fecha' in df_maestro.columns:
             df_maestro['fecha'] = pd.to_datetime(df_maestro['fecha'], errors='coerce')
 
+            anios_disponibles = sorted(
+                int(a) for a in df_maestro['fecha'].dt.year.dropna().unique()
+            )
+
             periodo_solicitado = getattr(solicitud, 'periodo', 'all')
-            print(f"Filtro temporal aplicado: {periodo_solicitado}")
+            anio_solicitado = getattr(solicitud, 'anio', None)
+            print(f"Filtro temporal aplicado: {periodo_solicitado} / año {anio_solicitado or 'todos'}")
 
             bimestres = {
                 'b1': [1, 2], 'b2': [3, 4], 'b3': [5, 6],
                 'b4': [7, 8], 'b5': [9, 10], 'b6': [11, 12],
             }
 
+            if anio_solicitado:
+                df_maestro = df_maestro[df_maestro['fecha'].dt.year == anio_solicitado]
+
             if periodo_solicitado in bimestres:
-                anio = getattr(solicitud, 'anio', None) or df_maestro['fecha'].dt.year.max()
                 df_maestro = df_maestro[
-                    (df_maestro['fecha'].dt.year == anio) &
                     (df_maestro['fecha'].dt.month.isin(bimestres[periodo_solicitado]))
                 ]
-                print(f"Filtro temporal: bimestre {periodo_solicitado} del año {anio}")
 
             if df_maestro.empty:
-                return {"status": "error", "message": f"No se encontrarón registros para el periodo seleccionado ({periodo_solicitado})."}
+                return {
+                    "status": "error", 
+                    "message": f"No se encontraron registros para el periodo seleccionado ({periodo_solicitado}).",
+                    "anios_disponibles": anios_disponibles, 
+                }
 
         conteo_sustancias = {}
         if not df_assist.empty:
@@ -232,7 +243,7 @@ def generar_reporte_isaia(solicitud: SolicitudReporte):
             muestra_asq = int(niveles_asq.notna().sum())
 
             serie_asq = (
-                niveles_asq    
+                niveles_asq
                 .dropna()
                 .astype(int)
                 .map(mapa_asq)
@@ -288,9 +299,10 @@ def generar_reporte_isaia(solicitud: SolicitudReporte):
         )
         narrativa = chat_completion.choices[0].message.content
         return{
-            "status": "sucess",
+            "status": "success",
             "datos_crudos": datos_etl_reales,
-            "narrativa": narrativa
+            "narrativa": narrativa,
+            "anios_disponibles": anios_disponibles
         }
 
     except Exception as e:

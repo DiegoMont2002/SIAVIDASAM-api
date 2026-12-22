@@ -27,3 +27,9 @@ truststore==0.10.4
 typing-inspection==0.4.4
 typing_extensions==4.16.0
 uvicorn==0.54.0
+
+# Driver MySQL (produccion: base institucional del hosting compartido).
+# Necesario para las cadenas mysql+pymysql://; cryptography lo requiere
+# el plugin de autenticacion caching_sha2_password de MySQL 8.
+PyMySQL
+cryptography
